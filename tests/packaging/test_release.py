@@ -36,5 +36,5 @@ def test_readme_links_point_to_the_published_files():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for path in (installers.WINDOWS_SETUP, installers.LINUX_SETUP):
         assert f"https://github.com/hugotnbx/Subly/releases/latest/download/{path.name}" in readme
-    for picture in ("docs/images/accueil.png", "docs/images/noms.png", "docs/DEVELOPPEMENT.md"):
+    for picture in ("docs/images/home.png", "docs/images/clean-names.png", "docs/DEVELOPMENT.md"):
         assert picture in readme and (ROOT / picture).is_file()
