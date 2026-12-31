@@ -35,6 +35,6 @@ def test_a_modified_installer_is_refused(tmp_path, monkeypatch):
 def test_readme_links_point_to_the_published_files():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for path in (installers.WINDOWS_SETUP, installers.LINUX_SETUP):
-        assert f"../../releases/latest/download/{path.name}" in readme
+        assert f"https://github.com/hugotnbx/Subly/releases/latest/download/{path.name}" in readme
     for picture in ("docs/images/accueil.png", "docs/images/noms.png", "docs/DEVELOPPEMENT.md"):
         assert picture in readme and (ROOT / picture).is_file()

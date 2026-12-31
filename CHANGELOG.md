@@ -1,6 +1,6 @@
 # Versions de Subly
 
-Les installeurs de chaque version sont sur la page [Releases](../../releases).
+Les installeurs de chaque version sont sur la page [Releases](https://github.com/hugotnbx/Subly/releases).
 
 ## 2.1.0 - 2026-12-31
 

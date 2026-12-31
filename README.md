@@ -6,9 +6,9 @@
 
 Ajoute, resynchronise et range les sous-titres de tes films et séries.
 
-**[⬇ Télécharger pour Windows](../../releases/latest/download/Subly-windows-x64-setup.exe)** &nbsp;·&nbsp;
-**[⬇ Télécharger pour Linux](../../releases/latest/download/Subly-linux-x86_64.run)** &nbsp;·&nbsp;
-[Toutes les versions](../../releases) &nbsp;·&nbsp;
+**[⬇ Télécharger pour Windows](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-windows-x64-setup.exe)** &nbsp;·&nbsp;
+**[⬇ Télécharger pour Linux](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-x86_64.run)** &nbsp;·&nbsp;
+[Toutes les versions](https://github.com/hugotnbx/Subly/releases) &nbsp;·&nbsp;
 [Nouveautés](CHANGELOG.md)
 
 </div>
@@ -23,7 +23,7 @@ FFmpeg est inclus : il n'y a rien d'autre à installer. Aucun droit d'administra
 
 Windows 10 (1809 ou plus récent) ou Windows 11, 64 bits.
 
-1. Télécharge [`Subly-windows-x64-setup.exe`](../../releases/latest/download/Subly-windows-x64-setup.exe).
+1. Télécharge [`Subly-windows-x64-setup.exe`](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-windows-x64-setup.exe).
 2. Lance le fichier et suis les étapes.
 3. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**. Ce message apparaît parce que l'installeur n'est pas signé.
 
@@ -35,7 +35,7 @@ Pour désinstaller : **Paramètres > Applications > Applications installées > S
 
 > L'installeur Linux n'a pas encore été essayé sur une vraie machine Linux.
 
-1. Télécharge [`Subly-linux-x86_64.run`](../../releases/latest/download/Subly-linux-x86_64.run).
+1. Télécharge [`Subly-linux-x86_64.run`](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-x86_64.run).
 2. Dans le dossier du téléchargement, lance :
 
    ```sh
@@ -48,7 +48,7 @@ Pour désinstaller : `~/.local/share/subly-app/uninstall.sh`
 
 ### Mettre à jour ou revenir à une version précédente
 
-Ferme Subly, puis lance l'installeur de la version voulue : il remplace celle qui est installée et garde tes réglages. Chaque version reste disponible sur la page [Releases](../../releases), avec ses nouveautés et un fichier `SHA256SUMS.txt` pour vérifier les téléchargements.
+Ferme Subly, puis lance l'installeur de la version voulue : il remplace celle qui est installée et garde tes réglages. Chaque version reste disponible sur la page [Releases](https://github.com/hugotnbx/Subly/releases), avec ses nouveautés et un fichier `SHA256SUMS.txt` pour vérifier les téléchargements.
 
 ## Utiliser
 
