@@ -15,5 +15,13 @@ Qt 6 and PySide6
 Python
   Licence: Python Software Foundation License, https://docs.python.org/3/license.html
 
+AppImage runtime (AppImage only)
+  Licence: MIT, https://github.com/AppImage/type2-runtime
+  It contains squashfuse (BSD), libfuse (LGPL version 2.1), zstd (BSD) and zlib.
+
+xcb-util, libxcb and libxkbcommon (AppImage only)
+  Licence: MIT, texts in usr/share/doc
+  Source:  https://packages.debian.org/source/bookworm/
+
 Fluent System Icons (assets/fonts)
   Licence: MIT, Copyright (c) Microsoft Corporation, text next to the font

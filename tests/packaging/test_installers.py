@@ -1,13 +1,15 @@
-"""The installers in dist/. Everything is installed inside the test folder.
+"""The installers in dist/. Everything is unpacked inside the test folder.
 
-The Linux script runs in Git Bash: this covers its own work (checks, files,
-menu entry, upgrade, removal), not the start of Subly on a real Linux.
+The Linux packages are read back and compared with what they must contain.
+Subly is not started on Linux here.
 """
 import ctypes
 import hashlib
+import importlib.util
 import io
 import os
-import shutil
+import posixpath
+import re
 import subprocess
 import sys
 import tarfile
@@ -21,11 +23,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import elf  # noqa: E402
 import installers  # noqa: E402
+import linux  # noqa: E402
 
-GIT = shutil.which("git")
-BASH = next((path for parent in Path(GIT).parents if (path := parent / "bin" / "bash.exe").exists()),
-            None) if GIT else None
-needs_linux = pytest.mark.skipif(not installers.LINUX_SETUP.exists(), reason="run tools/installers.py first")
+needs_linux = pytest.mark.skipif(
+    not (installers.LINUX_DEB.exists() and installers.LINUX_APPIMAGE.exists()),
+    reason="run tools/installers.py first")
 needs_windows = pytest.mark.skipif(
     not installers.WINDOWS_SETUP.exists(), reason="run tools/installers.py first")
 
@@ -82,139 +84,147 @@ def test_windows_setup_needs_no_administrator_rights():
     assert b'level="asInvoker"' in manifest
 
 
-@needs_linux
 def test_checksums():
-    lines = (ROOT / "dist" / "SHA256SUMS.txt").read_text().splitlines()
-    assert lines
-    for line in lines:
-        expected, name = line.split("  ")
+    sums = ROOT / "dist" / "SHA256SUMS.txt"
+    if not sums.exists():
+        pytest.skip("run tools/installers.py first")
+    listed = dict(reversed(line.split("  ")) for line in sums.read_text().splitlines())
+    assert set(listed) == {path.name for path in installers.PACKAGES}
+    for name, expected in listed.items():
         with (ROOT / "dist" / name).open("rb") as stream:
             assert hashlib.file_digest(stream, "sha256").hexdigest() == expected
 
 
+class Package:
+    """The files of a package, as Linux will see them."""
+
+    def __init__(self, archive):
+        self.members, self.data = {}, {}
+        for member in archive:
+            name = member.name.removeprefix("./").strip("/")
+            if name in ("", "."):
+                continue
+            self.members[name] = member
+            if member.isfile():
+                self.data[name] = archive.extractfile(member).read()
+
+    def resolve(self, name):
+        """Follow a link, like readlink -f, to a file of the package."""
+        while self.members[name].issym():
+            target = self.members[name].linkname
+            assert not target.startswith("/")
+            name = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
+        return name
+
+
 @pytest.fixture(scope="module")
-def linux_archive():
-    data = installers.LINUX_SETUP.read_bytes()
-    with tarfile.open(fileobj=io.BytesIO(data[data.index(b"\nexit 0\n") + 8:])) as archive:
-        members = {member.name: member for member in archive}
-        binaries = {name: elf.needed(archive.extractfile(member).read())
-                    for name, member in members.items() if member.isfile() and (
-                        ".so" in name or "/bin/" in name)}
-    return members, binaries
+def deb():
+    content = installers.LINUX_DEB.read_bytes()
+    with linux.deb_member(content, "data.tar") as archive:
+        package = Package(archive)
+    with linux.deb_member(content, "control.tar") as archive:
+        package.information = Package(archive).data
+    return package
 
 
-# Part of glibc, or named in the hint that install.sh prints when they are missing.
-FROM_THE_SYSTEM = (
-    "ld-linux libc. libdl. libm. libmvec. libpthread. libresolv. librt. libutil. libgcc_s. libstdc++. "
-    "libz. libzstd. libbrotli libglib-2.0. libgthread-2.0. libgssapi_krb5. libfontconfig. libfreetype. "
-    "libdbus-1. libEGL. libGL. libX11 libxcb libxkbcommon libwayland-").split()
-
-
-@needs_linux
-def test_linux_libraries_are_included_or_expected_from_the_system(linux_archive):
-    members, binaries = linux_archive
-    included = {name.rsplit("/", 1)[-1] for name in members}
-    optional = ("libqgtk3.so", "_curses", "readline")  # skipped by Qt or never imported
-    unexplained = {
-        (library, name) for name, (libraries, _) in binaries.items() for library in libraries
-        if library not in included and not library.startswith(tuple(FROM_THE_SYSTEM))
-        and not any(part in name for part in optional)}
-    assert not unexplained
-    # Their libraries are looked for in ../lib, for these two programs only.
-    bundled = {name for name in included if name.startswith(("libav", "libsw")) and name.count(".") == 2}
-    for program in ("ffmpeg", "ffprobe"):
-        libraries, paths = binaries[f"ffmpeg/bin/{program}"]
-        assert "$ORIGIN/../lib" in paths and bundled <= set(libraries)
-
-
-@needs_linux
-def test_linux_links_and_modes(linux_archive):
-    members, _ = linux_archive
-    for name, member in members.items():
-        assert not name.startswith(("/", "..")) and member.uid == 0
-        if member.issym():
-            assert name.rsplit("/", 1)[0] + "/" + member.linkname in members
-    for name in ("subly.sh", "uninstall.sh", "python/bin/python3.14", "ffmpeg/bin/ffmpeg"):
-        assert members[name].mode & 0o111
-    assert "main.py" in members and "subly/ui/qml/Main.qml" in members and "THIRD-PARTY.txt" in members
-    assert not any("__pycache__" in name for name in members)
-
-
-def bash_path(path):
-    return "/" + path.drive[0].lower() + path.as_posix()[2:]
-
-
-class Linux:
-    def __init__(self, home):
-        self.home = home
-        self.prefix = home / ".local/share/subly-app"
-
-    def sh(self, script, *arguments, check="1"):
-        environment = {**os.environ, "HOME": bash_path(self.home), "SUBLY_SKIP_SYSTEM_CHECK": check}
-        for name in ("XDG_DATA_HOME", "XDG_CONFIG_HOME"):
-            environment.pop(name, None)
-        return subprocess.run([BASH, bash_path(Path(script)), *arguments], env=environment,
-                              capture_output=True, text=True, encoding="utf-8", timeout=200)
-
-
-@pytest.fixture
-def machine(tmp_path):
-    if not BASH:
-        pytest.skip("Git Bash is required")
-    home = tmp_path / "home été"
-    home.mkdir()
-    return Linux(home)
-
-
-@needs_linux
-def test_linux_install_upgrade_and_removal(machine):
-    movie = machine.home / "Film.mp4"
-    movie.write_text("mine")
-    for upgrade in (False, True):  # the second time replaces the first installation
-        for _ in range(3):
-            done = machine.sh(installers.LINUX_SETUP)
-            # Windows locks a folder while its antivirus reads the new files. The
-            # script must then give up without losing the installed version.
-            if "Permission denied" not in done.stderr:
-                break
-            assert not upgrade or (machine.prefix / "main.py").exists()
-        assert done.returncode == 0, done.stderr
-        assert "Done." in done.stdout
-        assert (machine.prefix / "main.py").read_bytes() == (ROOT / "main.py").read_bytes()
-        assert not (machine.prefix / "old file").exists()
-        (machine.prefix / "old file").touch()
-    entry = (machine.home / ".local/share/applications/subly.desktop").read_text(encoding="utf-8")
-    assert "subly-app/subly.sh" in entry and "Icon=subly" in entry
-    assert (machine.home / ".local/share/icons/hicolor/256x256/apps/subly.png").stat().st_size > 1000
-    assert (machine.home / ".local/bin/subly").exists()
-    settings = machine.home / ".config/subly/settings.json"
-    settings.parent.mkdir(parents=True)
-    settings.write_text("{}")
-
-    done = machine.sh(machine.prefix / "uninstall.sh")
+@pytest.fixture(scope="module")
+def image():
+    """What the AppImage holds, read by the squashfs tools after its first program."""
+    content = installers.LINUX_APPIMAGE.read_bytes()
+    runtime = linux.downloads.fetch("appimage-runtime").read_bytes()
+    assert content.startswith(runtime) and content[8:11] == b"AI\x02"
+    # The runtime looks for the image right after its own last section.
+    sections, size, count = (int.from_bytes(content[a:b], "little") for a, b in ((40, 48), (58, 60), (60, 62)))
+    assert sections + size * count == len(runtime)
+    assert content[len(runtime):len(runtime) + 4] == b"hsqs"
+    file = ROOT / "build" / f"check-{os.getpid()}.squashfs"
+    file.write_bytes(content[len(runtime):])
+    try:
+        done = subprocess.run([linux.squashfs_tool("sqfs2tar.exe"), file], capture_output=True, timeout=100)
+    finally:
+        file.unlink()
     assert done.returncode == 0, done.stderr
-    left = set(files_of(machine.home))
-    # Git Bash copies instead of linking, so the script rightly keeps that file.
-    assert left - {".local/bin/subly"} == {"Film.mp4"}
+    with tarfile.open(fileobj=io.BytesIO(done.stdout)) as archive:
+        return Package(archive)
+
+
+@pytest.fixture(params=["deb", "image"])
+def package(request):
+    return request.getfixturevalue(request.param)
 
 
 @needs_linux
-def test_linux_installer_refuses_what_could_do_harm(machine, tmp_path):
-    other = machine.home / "photos"
-    other.mkdir()
-    (other / "a.jpg").write_text("mine")
-    refused = machine.sh(installers.LINUX_SETUP, "--prefix", bash_path(other))
-    assert refused.returncode == 1 and "other files" in refused.stderr
-    assert files_of(other) == {"a.jpg": 4}
+class TestLinux:
+    APP = "opt/subly/"
 
-    damaged = tmp_path / "damaged.run"
-    data = bytearray(installers.LINUX_SETUP.read_bytes())
-    data[-1000] ^= 1
-    damaged.write_bytes(data)
-    refused = machine.sh(damaged)
-    assert refused.returncode == 1 and "damaged" in refused.stderr
-    assert not machine.prefix.exists()
+    def test_files_links_and_permissions(self, package):
+        members = package.members
+        for name, member in members.items():
+            assert ".." not in name and (member.uid, member.gid) == (0, 0)
+            parent = posixpath.dirname(name)
+            assert not parent or members[parent].isdir(), f"no folder for {name}"
+            if member.issym():
+                assert package.resolve(name) in members
+            else:
+                assert member.mode == (0o755 if member.isdir() or member.mode & 0o111 else 0o644), name
+        for program in ("subly.sh", "python/bin/python3", "ffmpeg/bin/ffmpeg", "ffmpeg/bin/ffprobe"):
+            assert members[package.resolve(self.APP + program)].mode == 0o755
+        assert package.resolve("usr/bin/subly") == self.APP + "subly.sh"
+        for name in ("main.py", "subly/app.py", "subly/ui/qml/Main.qml", "assets/Subly_icon.ico"):
+            assert package.data[self.APP + name] == (ROOT / name).read_bytes()
+        for script in ("subly.sh", "subly/app.py"):
+            assert b"\r" not in package.data[self.APP + script]
 
-    refused = machine.sh(installers.LINUX_SETUP, check="0")
-    assert refused.returncode == 1 and "64-bit" in refused.stderr
-    assert "--prefix" in machine.sh(installers.LINUX_SETUP, "--help").stdout
+    def test_bytecode_matches_the_included_python(self, package):
+        """Another Python version would ignore it and start slowly every time."""
+        with tarfile.open(linux.downloads.fetch("python-linux")) as archive:
+            header = archive.extractfile("python/include/python3.14/internal/pycore_magic_number.h").read()
+        magic = int(re.search(rb"#define PYC_MAGIC_NUMBER (\d+)", header)[1])
+        assert importlib.util.MAGIC_NUMBER == magic.to_bytes(2, "little") + b"\r\n"
+        for module in ("subly/__pycache__/app", "python/lib/python3.14/__pycache__/os"):
+            code = package.data[f"{self.APP}{module}.cpython-314.pyc"]
+            assert code[:4] == importlib.util.MAGIC_NUMBER and code[4] == 1  # never checked again
+
+    def test_every_library_is_included_or_known(self, package):
+        included = {posixpath.basename(name) for name in package.members}
+        for name, data in package.data.items():
+            for library in elf.needed(data)[0]:
+                assert (library in included or library in linux.DEBIAN_PACKAGES
+                        or name.endswith(linux.OPTIONAL)), f"{name} needs {library}"
+        # FFmpeg looks for its libraries in ../lib, for these two programs only.
+        bundled = {name for name in included if name.startswith(("libav", "libsw")) and name.count(".") == 2}
+        for program in ("ffmpeg", "ffprobe"):
+            libraries, paths = elf.needed(package.data[f"{self.APP}ffmpeg/bin/{program}"])
+            assert "$ORIGIN/../lib" in paths and bundled <= set(libraries)
+
+    def test_nothing_needs_a_newer_system_than_announced(self, package):
+        """glibc 2.34, and the C++ library of Ubuntu 22.04 (GCC 12)."""
+        for name, data in package.data.items():
+            if data[:4] == b"\x7fELF":
+                for prefix, latest in ((b"GLIBC_2", 34), (b"GLIBCXX_3\\.4", 30)):
+                    found = {int(number) for number in re.findall(prefix + rb"\.(\d+)\0", data)}
+                    assert max(found, default=0) <= latest, name
+
+    def test_menu_entry(self, package):
+        entry = package.data["usr/share/applications/subly.desktop"].decode()
+        fields = dict(line.split("=", 1) for line in entry.splitlines() if "=" in line)
+        assert f"usr/bin/{fields['Exec']}" in package.members
+        assert package.data[f"usr/share/icons/hicolor/256x256/apps/{fields['Icon']}.png"][:4] == b"\x89PNG"
+
+    def test_debian_information(self, deb):
+        assert installers.LINUX_DEB.read_bytes().startswith(b"!<arch>\ndebian-binary   ")
+        text = deb.information["control"].decode()
+        fields = dict(re.findall(r"^([A-Z][\w-]*): (.*)$", text, re.M))
+        assert (fields["Package"], fields["Version"], fields["Architecture"]) == ("subly", linux.VERSION, "amd64")
+        assert "@" not in text.replace("@users.noreply.github.com", "") and text.endswith("\n")
+        assert "libc6 (>= 2.34)" in fields["Depends"] and "libxcb-cursor0" in fields["Depends"]
+        sums = dict(reversed(line.split("  ", 1)) for line in deb.information["md5sums"].decode().splitlines())
+        assert sums == {name: hashlib.md5(data).hexdigest() for name, data in deb.data.items()}
+        assert set(deb.information) == {"control", "md5sums"}  # no script runs as root
+
+    def test_appimage_entry_points(self, image):
+        assert image.resolve("AppRun") == self.APP + "subly.sh"
+        assert image.resolve(".DirIcon") == "subly.png"
+        assert "subly.desktop" in image.data
+        for package in linux.EXTRA_LIBRARIES:
+            assert f"usr/share/doc/{package}/copyright" in image.data

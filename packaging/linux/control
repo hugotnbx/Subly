@@ -1,0 +1,14 @@
+Package: subly
+Version: @VERSION@
+Architecture: amd64
+Maintainer: hugotnbx <145661967+hugotnbx@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: @DEPENDS@
+Section: video
+Priority: optional
+Homepage: https://github.com/hugotnbx/Subly
+Description: add, sync and tidy up the subtitles of movies and TV shows
+ Subly adds English and French SRT files to movies and episodes, shifts
+ embedded subtitles, and gives video, audio and subtitle files clean names.
+ .
+ FFmpeg, Qt and Python are included.

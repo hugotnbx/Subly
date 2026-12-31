@@ -2,6 +2,16 @@
 
 The installers of each version are on the [Releases](https://github.com/hugotnbx/Subly/releases) page.
 
+## 2.1.1 - 2026-12-31
+
+### Changed
+- Linux: a `.deb` package (Debian, Ubuntu, Mint...) and an AppImage (every distribution) replace the `.run` installer. If you installed the `.run`, remove it first with `~/.local/share/subly-app/uninstall.sh`.
+- The explanation in Settings about where FFmpeg comes from is shorter.
+
+### Good to know
+- The Windows installer is not signed: Windows may show "Unknown publisher".
+- The Linux packages have not been tried on a real Linux machine yet.
+
 ## 2.1.0 - 2026-12-31
 
 First version published on GitHub.

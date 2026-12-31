@@ -196,10 +196,6 @@ class AppController(QObject):
         return __version__
 
     @Property(str, constant=True)
-    def portableFolder(self) -> str:
-        return str(paths.app_dir() / "ffmpeg")
-
-    @Property(str, constant=True)
     def videoPatterns(self) -> str:
         """For file dialogs: ``*.mp4 *.mkv ...``"""
         return " ".join("*" + extension for extension in VIDEO_EXTENSIONS)

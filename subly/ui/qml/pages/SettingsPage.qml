@@ -107,7 +107,7 @@ Item {
                             font.pixelSize: 13
                             wrapMode: Text.Wrap
                             lineHeight: 1.2
-                            text: "Subly tries the file you chose, then a folder named “ffmpeg” next to Subly, then the PATH of this computer. To use a portable copy, put FFmpeg and FFprobe in:\n" + app.portableFolder
+                            text: "Subly tries the file you chose, then the copy that comes with it, then the PATH of this computer."
                         }
                         AppButton {
                             objectName: "detectTools"

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Subly
+Comment=Add, fix and rename subtitles
+Exec=subly
+Icon=subly
+Terminal=false
+Categories=AudioVideo;Video;
+StartupWMClass=subly

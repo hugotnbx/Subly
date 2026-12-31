@@ -21,20 +21,20 @@ def test_a_version_without_notes_is_refused():
 
 
 def test_a_modified_installer_is_refused(tmp_path, monkeypatch):
-    for name in ("WINDOWS_SETUP", "LINUX_SETUP"):
-        path = tmp_path / getattr(installers, name).name
+    changed = [tmp_path / path.name for path in installers.PACKAGES]
+    for path in changed:
         path.write_bytes(b"changed")
-        monkeypatch.setattr(installers, name, path)
+    monkeypatch.setattr(installers, "PACKAGES", changed)
     monkeypatch.setattr(installers, "DIST", tmp_path)
     (tmp_path / "SHA256SUMS.txt").write_text(
-        "".join(f"{'0' * 64}  {path.name}\n" for path in (installers.WINDOWS_SETUP, installers.LINUX_SETUP)))
+        "".join(f"{'0' * 64}  {path.name}\n" for path in changed))
     with pytest.raises(SystemExit, match="does not match"):
         release.files()
 
 
 def test_readme_links_point_to_the_published_files():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for path in (installers.WINDOWS_SETUP, installers.LINUX_SETUP):
+    for path in installers.PACKAGES:
         assert f"https://github.com/hugotnbx/Subly/releases/latest/download/{path.name}" in readme
     for picture in ("docs/images/home.png", "docs/images/clean-names.png", "docs/DEVELOPMENT.md"):
         assert picture in readme and (ROOT / picture).is_file()

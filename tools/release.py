@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import downloads  # noqa: E402
 import installers  # noqa: E402
+import linux  # noqa: E402
 
 GH = downloads.CACHE / "gh" / "bin" / "gh.exe"
 # The sign-in stays in the project, in a folder that Git ignores.
@@ -61,15 +62,16 @@ def notes(version: str) -> str:
 def files() -> list[Path]:
     """The installers, if they are intact and were made from this version."""
     sums = installers.DIST / "SHA256SUMS.txt"
-    expected = [installers.WINDOWS_SETUP, installers.LINUX_SETUP]
+    expected = installers.PACKAGES
     if not sums.exists() or not all(path.exists() for path in expected):
         raise SystemExit("Run tools/build.py and tools/installers.py first.")
     listed = dict(reversed(line.split("  ")) for line in sums.read_text().splitlines())
     for path in expected:
         if listed.get(path.name) != downloads.digest(path):
             raise SystemExit(f"{path.name} does not match SHA256SUMS.txt. Run tools/installers.py again.")
-    with installers.LINUX_SETUP.open("rb") as stream:
-        same_version = f'version="{installers.VERSION}"'.encode() in stream.read(2000)
+    with linux.deb_member(installers.LINUX_DEB.read_bytes(), "control.tar") as archive:
+        control = archive.extractfile("./control").read().decode()
+    same_version = f"\nVersion: {installers.VERSION}\n" in control
     built = installers.DIST / "Subly" / "Subly.exe"
     sources = [path for folder in ("subly", "assets") for path in (ROOT / folder).rglob("*")
                if path.is_file() and "__pycache__" not in path.parts]

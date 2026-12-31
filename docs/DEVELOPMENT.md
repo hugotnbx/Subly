@@ -18,10 +18,10 @@ From Windows, for both systems:
 
 ```powershell
 .venv\Scripts\python tools\build.py        # dist\Subly\Subly.exe, with FFmpeg
-.venv\Scripts\python tools\installers.py   # both installers and SHA256SUMS.txt
+.venv\Scripts\python tools\installers.py   # all installers and SHA256SUMS.txt
 ```
 
-The first time, `tools/downloads.py` downloads about 280 MB into `.tools\` (FFmpeg, Inno Setup, Python and Qt for Linux). Each file is checked against a SHA-256 hash pinned in the code. Nothing is installed or written outside the project.
+The first time, `tools/downloads.py` downloads about 280 MB into `.tools\` (FFmpeg, Inno Setup, Python and Qt for Linux, AppImage tools). Each file is checked against a SHA-256 hash pinned in the code. Nothing is installed or written outside the project. The Linux packages contain Python bytecode, so they must be built with the Python version they include (3.14).
 
 ## Test
 
@@ -34,7 +34,7 @@ The first time, `tools/downloads.py` downloads about 280 MB into `.tools\` (FFmp
 | `tests/core` | Runs the original scripts and Subly on identical folders, 340 of them randomly generated, then compares commands, files and contents. |
 | `tests/integration` | Same comparison with the real FFmpeg, byte for byte, then checks the tracks with FFprobe. |
 | `tests/ui` | Drives the window: clicks, keyboard, drag and drop, real processing, cancelling, closing. |
-| `tests/packaging` | Drives `Subly.exe` until a movie is done, without Python or FFmpeg in the `PATH`. Unpacks the Windows installer and runs the Linux one in Git Bash. Skipped when nothing has been built. |
+| `tests/packaging` | Drives `Subly.exe` until a movie is done, without Python or FFmpeg in the `PATH`. Unpacks the Windows installer, and reads back the Linux packages: files, links, permissions, libraries and dependencies. Subly itself is not started on Linux. Skipped when nothing has been built. |
 
 `tools/screenshots.py FOLDER [--light] [--bundled-icons]` takes a picture of every page to review the design.
 

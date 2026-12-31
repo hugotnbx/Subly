@@ -6,8 +6,10 @@
 
 Add, sync and tidy up the subtitles of your movies and TV shows.
 
-**[⬇ Download for Windows](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-windows-x64-setup.exe)** &nbsp;·&nbsp;
-**[⬇ Download for Linux](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-x86_64.run)** &nbsp;·&nbsp;
+**[⬇ Windows](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-windows-x64-setup.exe)** &nbsp;·&nbsp;
+**[⬇ Linux AppImage](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-x86_64.AppImage)** &nbsp;·&nbsp;
+**[⬇ Linux .deb](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-amd64.deb)**
+
 [All versions](https://github.com/hugotnbx/Subly/releases) &nbsp;·&nbsp;
 [What's new](CHANGELOG.md)
 
@@ -33,22 +35,36 @@ To uninstall: **Settings > Apps > Installed apps > Subly**.
 
 64-bit (Intel or AMD), glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35 or later.
 
-> The Linux installer has not been tried on a real Linux machine yet.
+> The Linux packages have not been tried on a real Linux machine yet.
 
-1. Download [`Subly-linux-x86_64.run`](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-x86_64.run).
+**Debian, Ubuntu, Linux Mint: the `.deb` package**
+
+1. Download [`Subly-linux-amd64.deb`](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-amd64.deb).
 2. In the download folder, run:
 
    ```sh
-   sh Subly-linux-x86_64.run
+   sudo apt install ./Subly-linux-amd64.deb
    ```
 
-3. Open Subly from the applications menu. If system libraries are missing, the script gives the command that installs them.
+3. Open Subly from the applications menu.
 
-To uninstall: `~/.local/share/subly-app/uninstall.sh`
+To uninstall: `sudo apt remove subly`
+
+**Every other distribution: the AppImage**
+
+1. Download [`Subly-linux-x86_64.AppImage`](https://github.com/hugotnbx/Subly/releases/latest/download/Subly-linux-x86_64.AppImage).
+2. In the download folder, allow it to run, then open it. There is nothing to install:
+
+   ```sh
+   chmod +x Subly-linux-x86_64.AppImage
+   ./Subly-linux-x86_64.AppImage
+   ```
+
+If it complains about FUSE, install the `fuse3` package or add `--appimage-extract-and-run`. To uninstall, delete the file.
 
 ### Update or go back to an earlier version
 
-Close Subly, then run the installer of the version you want: it replaces the installed one and keeps your settings. Every version stays available on the [Releases](https://github.com/hugotnbx/Subly/releases) page, with its changes and a `SHA256SUMS.txt` file to check the downloads.
+Close Subly, then install the version you want: it replaces the installed one and keeps your settings. With `apt`, going back needs `--allow-downgrades`. Every version stays available on the [Releases](https://github.com/hugotnbx/Subly/releases) page, with its changes and a `SHA256SUMS.txt` file to check the downloads.
 
 ## Use
 
