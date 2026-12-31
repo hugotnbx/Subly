@@ -1,0 +1,12 @@
+# Python environment and caches
+.venv/
+__pycache__/
+
+# Downloaded tools and the GitHub sign-in of this project
+.tools/
+
+# Built files: the installers are attached to each GitHub release
+build/
+dist/
+
+.tmp/

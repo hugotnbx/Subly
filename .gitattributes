@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.sh text eol=lf
+# Their SHA-256 is checked by the tests: never change a byte.
+reference/original_scripts/* -text

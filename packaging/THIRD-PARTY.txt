@@ -1,0 +1,19 @@
+Subly uses these programs and libraries. They keep their own licences.
+
+FFmpeg (ffmpeg folder)
+  Licence: GNU GPL version 3, full text in ffmpeg/LICENSE.txt
+  Build:   https://github.com/FFmpeg-Builds/FFmpeg-Builds (n9.1-69-g8cae55430e, gpl-shared)
+  Source:  https://github.com/FFmpeg/FFmpeg/tree/8cae55430e and the build scripts above
+  FFmpeg is a separate program started by Subly. You can replace it with your
+  own copy in this folder, or choose another one in Settings.
+
+Qt 6 and PySide6
+  Licence: GNU LGPL version 3, https://www.gnu.org/licenses/lgpl-3.0.html
+  Source:  https://download.qt.io/official_releases/ and https://code.qt.io/pyside/pyside-setup
+  The libraries are separate files that can be replaced.
+
+Python
+  Licence: Python Software Foundation License, https://docs.python.org/3/license.html
+
+Fluent System Icons (assets/fonts)
+  Licence: MIT, Copyright (c) Microsoft Corporation, text next to the font

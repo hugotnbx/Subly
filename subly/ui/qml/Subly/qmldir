@@ -1,0 +1,27 @@
+module Subly
+singleton Theme 1.0 Theme.qml
+singleton Glyph 1.0 Glyph.qml
+ActionBar 1.0 ActionBar.qml
+AppButton 1.0 AppButton.qml
+ConfirmDialog 1.0 ConfirmDialog.qml
+DropHere 1.0 DropHere.qml
+EmptyState 1.0 EmptyState.qml
+FeatureCard 1.0 FeatureCard.qml
+FilePickers 1.0 FilePickers.qml
+Icon 1.0 Icon.qml
+IconButton 1.0 IconButton.qml
+IgnoredFiles 1.0 IgnoredFiles.qml
+AppText 1.0 AppText.qml
+LanguageChip 1.0 LanguageChip.qml
+NavItem 1.0 NavItem.qml
+PageHeader 1.0 PageHeader.qml
+ProgressLine 1.0 ProgressLine.qml
+RowCard 1.0 RowCard.qml
+Sidebar 1.0 Sidebar.qml
+StatusLabel 1.0 StatusLabel.qml
+SubtitleTimeline 1.0 SubtitleTimeline.qml
+Surface 1.0 Surface.qml
+TextInputBox 1.0 TextInputBox.qml
+ThinScrollBar 1.0 ThinScrollBar.qml
+Tip 1.0 Tip.qml
+Toasts 1.0 Toasts.qml
